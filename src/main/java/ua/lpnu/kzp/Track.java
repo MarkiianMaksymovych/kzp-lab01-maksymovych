@@ -8,7 +8,8 @@ import java.util.Objects;
  *
  * <p>Містить поля та інваріанти, спільні для всіх підтипів:
  * виконавець, назва, альбом, жанр не порожні; тривалість більша за нуль;
- * категорія не {@code null}. Підтипи реалізують {@link #netDurationSec()}.</p>
+ * категорія не {@code null}. Підтипи додають власні поля й реалізують
+ * поліморфний метод {@link #netDurationSec()}.</p>
  */
 public abstract class Track {
     private final String artist;
@@ -32,6 +33,9 @@ public abstract class Track {
      */
     protected Track(String artist, String title, String album,
                     int durationSec, String genre, TrackKind kind) {
+        // Спочатку статичні методи перевіряють УСІ значення, і лише потім
+        // приватний конструктор присвоює поля. Так некоректний об'єкт
+        // не створюється навіть частково (SpotBugs CT_CONSTRUCTOR_THROW).
         this(requireText(artist), requireText(title), requireText(album),
                 requirePositive(durationSec), requireText(genre),
                 Objects.requireNonNull(kind, "категорія не може бути null"), true);
@@ -148,6 +152,34 @@ public abstract class Track {
     /** @return рядок «виконавець – назва» для звіту */
     public final String displayName() {
         return artist + " – " + title;
+    }
+
+    /**
+     * Порівнює треки за конкретним класом, виконавцем, назвою та альбомом.
+     *
+     * @param other інший об'єкт
+     * @return true, якщо це той самий трек того самого підтипу
+     */
+    @Override
+    public final boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (other == null || getClass() != other.getClass()) {
+            return false;
+        }
+        Track t = (Track) other;
+        return artist.equals(t.artist) && title.equals(t.title) && album.equals(t.album);
+    }
+
+    /**
+     * Повертає хеш-код, узгоджений із {@link #equals(Object)}.
+     *
+     * @return хеш-код
+     */
+    @Override
+    public final int hashCode() {
+        return Objects.hash(getClass(), artist, title, album);
     }
 
     /**

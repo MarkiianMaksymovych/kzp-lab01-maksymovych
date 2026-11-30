@@ -174,6 +174,8 @@ public final class Main {
         StringBuilder report = new StringBuilder();
         report.append(String.format(Locale.ROOT, "--- Поліморфна модель (ЛР3) ---%n"));
         report.append(String.format(Locale.ROOT, "%-30s %10d%n",
+            "Унікальних треків", stats.uniqueCount()));
+        report.append(String.format(Locale.ROOT, "%-30s %10d%n",
             "Чиста тривалість музики, с", stats.netDurationSec()));
         for (TrackKind kind : TrackKind.values()) {
             report.append(String.format(Locale.ROOT, "%-30s %10d%n",
