@@ -49,10 +49,14 @@ public abstract class Track {
     }
 
     /**
-     * Створює трек з одного рядка CSV {@code artist;title;album;durationSec;genre}.
+     * Створює трек потрібного підтипу з одного рядка CSV.
+     *
+     * <p>5 полів {@code artist;title;album;durationSec;genre} — студійний трек
+     * (формат попередніх робіт не змінено). Необов'язкове 6-те поле
+     * {@code applauseSec} означає концертний трек.</p>
      *
      * @param line рядок вхідного файла
-     * @return об'єкт {@link StudioTrack}
+     * @return об'єкт {@link StudioTrack} або {@link LiveTrack}
      * @throws IllegalArgumentException якщо рядок некоректний
      */
     public static Track fromCsv(String line) {
@@ -60,7 +64,7 @@ public abstract class Track {
             throw new IllegalArgumentException("порожній рядок");
         }
         String[] f = line.split(";", -1);
-        if (f.length != 5) {
+        if (f.length != 5 && f.length != 6) {
             throw new IllegalArgumentException("очікується 5 полів, знайдено " + f.length);
         }
         for (int i = 0; i < f.length; i++) {
@@ -70,7 +74,11 @@ public abstract class Track {
             }
         }
         int duration = parseInt(f[3], "тривалість не є цілим числом");
-        return new StudioTrack(f[0], f[1], f[2], duration, f[4]);
+        if (f.length == 5) {
+            return new StudioTrack(f[0], f[1], f[2], duration, f[4]);
+        }
+        int applause = parseInt(f[5], "оплески не є цілим числом");
+        return new LiveTrack(f[0], f[1], f[2], duration, f[4], applause);
     }
 
     /* Перетворює текст на int або кидає виняток із заданим повідомленням. */

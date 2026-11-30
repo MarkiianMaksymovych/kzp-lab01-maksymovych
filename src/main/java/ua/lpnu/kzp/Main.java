@@ -1,6 +1,10 @@
 package ua.lpnu.kzp;
 
+import java.io.FileDescriptor;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,6 +17,10 @@ import java.util.Locale;
  * Порядок роботи: прочитати → створити об'єкти {@link Track} → обчислити → вивести.
  */
 public final class Main {
+
+    static {
+        System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8));
+    }
 
     private static final String USAGE =
         "Використання: java -jar lab01-1.0.0.jar [--help] [--input <файл>] [--output <файл>]";
