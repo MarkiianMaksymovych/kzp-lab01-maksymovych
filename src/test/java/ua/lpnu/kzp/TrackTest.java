@@ -3,7 +3,6 @@ package ua.lpnu.kzp;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import org.junit.jupiter.api.Test;
 
 class TrackTest {
@@ -11,7 +10,7 @@ class TrackTest {
     /* Коректний конструктор зберігає всі поля. */
     @Test
     void constructorStoresAllFields() {
-        Track track = new Track("Скрябін", "Кохана", "Тихий океан", 215, "рок");
+        Track track = new StudioTrack("Скрябін", "Кохана", "Тихий океан", 215, "рок");
         assertEquals("Скрябін", track.getArtist());
         assertEquals("Кохана", track.getTitle());
         assertEquals("Тихий океан", track.getAlbum());
@@ -22,36 +21,36 @@ class TrackTest {
     /* Граничне коректне значення: 1 секунда. */
     @Test
     void constructorAcceptsOneSecond() {
-        assertEquals(1, new Track("a", "b", "c", 1, "d").getDurationSec());
+        assertEquals(1, new StudioTrack("a", "b", "c", 1, "d").getDurationSec());
     }
 
     /* Нульова тривалість відхиляється (так само, як у лабораторній роботі № 1). */
     @Test
     void constructorRejectsZeroDuration() {
         assertThrows(IllegalArgumentException.class,
-            () -> new Track("a", "b", "c", 0, "d"));
+            () -> new StudioTrack("a", "b", "c", 0, "d"));
     }
 
     /* Від'ємна тривалість відхиляється. */
     @Test
     void constructorRejectsNegativeDuration() {
         assertThrows(IllegalArgumentException.class,
-            () -> new Track("a", "b", "c", -200, "d"));
+            () -> new StudioTrack("a", "b", "c", -200, "d"));
     }
 
     /* Порожнє або з пробілів текстове поле відхиляється для кожного поля. */
     @Test
     void constructorRejectsBlankTextFields() {
-        assertThrows(IllegalArgumentException.class, () -> new Track("", "b", "c", 10, "d"));
-        assertThrows(IllegalArgumentException.class, () -> new Track("a", " ", "c", 10, "d"));
-        assertThrows(IllegalArgumentException.class, () -> new Track("a", "b", "", 10, "d"));
-        assertThrows(IllegalArgumentException.class, () -> new Track("a", "b", "c", 10, "  "));
+        assertThrows(IllegalArgumentException.class, () -> new StudioTrack("", "b", "c", 10, "d"));
+        assertThrows(IllegalArgumentException.class, () -> new StudioTrack("a", " ", "c", 10, "d"));
+        assertThrows(IllegalArgumentException.class, () -> new StudioTrack("a", "b", "", 10, "d"));
+        assertThrows(IllegalArgumentException.class, () -> new StudioTrack("a", "b", "c", 10, "  "));
     }
 
     /* null відрізняється від порожнього тексту. */
     @Test
     void constructorRejectsNull() {
-        assertThrows(NullPointerException.class, () -> new Track(null, "b", "c", 10, "d"));
+        assertThrows(NullPointerException.class, () -> new StudioTrack(null, "b", "c", 10, "d"));
     }
 
     /* fromCsv створює об'єкт із коректного рядка з українським текстом. */
@@ -115,7 +114,7 @@ class TrackTest {
     @Test
     void toStringHasStableFormat() {
         assertEquals("Скрябін – Кохана (Тихий океан), 215 с, рок",
-            new Track("Скрябін", "Кохана", "Тихий океан", 215, "рок").toString());
+            new StudioTrack("Скрябін", "Кохана", "Тихий океан", 215, "рок").toString());
     }
 
     /* record має значеннєву рівність і доступ до компонентів. */
