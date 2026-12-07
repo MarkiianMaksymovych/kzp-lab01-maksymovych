@@ -22,6 +22,9 @@ public final class TrackQueries {
     /** Поріг фільтра за варіантом: тривалість строго більша за 180 с. */
     public static final int LONG_TRACK_THRESHOLD_SEC = 180;
 
+    /** N у запиті top-N за домовленістю курсу. */
+    public static final int TOP_N = 5;
+
     /** Тривалість за спаданням, за однакової тривалості — назва за абеткою. */
     private static final Comparator<Track> BY_DURATION_DESC_THEN_TITLE =
             Comparator.comparingInt(Track::getDurationSec)
@@ -73,7 +76,7 @@ public final class TrackQueries {
                         Collectors.summingInt(Track::getDurationSec)));
     }
 
-        /**
+    /**
      * Запит 4 (summarizingInt): статистика тривалості.
      * Для порожнього входу кількість і сума дорівнюють 0, а мінімум і
      * максимум мають службові значення, тому звіт перевіряє {@code getCount()}.
@@ -86,7 +89,41 @@ public final class TrackQueries {
                 .collect(Collectors.summarizingInt(Track::getDurationSec));
     }
 
-        /**
+    /**
+     * Запит 5 (sorted + limit): перші N треків за тривалістю спаданням,
+     * потім за назвою.
+     *
+     * @param tracks треки
+     * @param n      кількість; 0 дає порожній список, завелике N — усі треки
+     * @return незмінний список не більше ніж із N треків
+     * @throws IllegalArgumentException якщо N від'ємне
+     */
+    public static List<Track> topByDuration(List<Track> tracks, int n) {
+        if (n < 0) {
+            throw new IllegalArgumentException("N не може бути від'ємним");
+        }
+        return streamOf(tracks)
+                .sorted(BY_DURATION_DESC_THEN_TITLE)
+                .limit(n)
+                .toList();
+    }
+
+    /**
+     * Пошук (Optional): перший трек із заданою назвою в початковому порядку.
+     *
+     * @param tracks треки
+     * @param title  назва для пошуку
+     * @return знайдений трек або {@link Optional#empty()}
+     * @throws NullPointerException якщо назва дорівнює null
+     */
+    public static Optional<Track> findByTitle(List<Track> tracks, String title) {
+        Objects.requireNonNull(title, "назва не може бути null");
+        return streamOf(tracks)
+                .filter(track -> track.getTitle().equals(title))
+                .findFirst();
+    }
+
+    /**
      * Найдовший трек; за однакової тривалості — перший у початковому порядку
      * (так само, як у цикловій реалізації ЛР1–ЛР3).
      *
@@ -97,7 +134,7 @@ public final class TrackQueries {
         return streamOf(tracks)
                 .max(Comparator.comparingInt(Track::getDurationSec));
     }
-    
+
     /* Перевіряє список і повертає його як потік спільного типу. */
     private static Stream<Track> streamOf(List<Track> tracks) {
         return Objects.requireNonNull(tracks, "список не може бути null").stream();

@@ -20,14 +20,14 @@ Windows (PowerShell):
 
 ```
 .\mvnw.cmd clean verify
-java -jar target\lab01-1.0.0.jar
+java -jar target\lab01-1.4.0.jar
 ```
 
 macOS / Ubuntu:
 
 ```
 ./mvnw clean verify
-java -jar target/lab01-1.0.0.jar
+java -jar target/lab01-1.4.0.jar
 ```
 
 Аргументи командного рядка:

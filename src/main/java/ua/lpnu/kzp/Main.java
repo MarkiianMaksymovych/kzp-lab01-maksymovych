@@ -7,16 +7,20 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.IntSummaryStatistics;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * Консольна програма аналізу музичної фонотеки (варіант 13).
  *
  * <p>Формат запису: {@code artist;title;album;durationSec;genre[;applauseSec]}.
  * Порядок роботи: прочитати → розібрати у треки ({@link #parse}) →
- * обчислити показники ЛР2 ({@link #summarize}) і поліморфні підсумки ЛР3
- * ({@link CategoryStats}) → вивести. Версія програми береться з pom.xml
+ * обчислити показники ЛР2 ({@link #summarize}), поліморфні підсумки ЛР3
+ * ({@link CategoryStats}) і Stream-запити ЛР4 ({@link TrackQueries}) → вивести. Версія програми береться з pom.xml
  * через {@link AppInfo}.
  */
 public final class Main {
@@ -24,6 +28,12 @@ public final class Main {
     static {
         System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8));
     }
+
+    /** Назва для пошуку, яка є у контрольному наборі (ключ дубльований). */
+    static final String SEARCH_PRESENT = "Кохана";
+
+    /** Назва для пошуку, якої немає серед коректних записів. */
+    static final String SEARCH_MISSING = "Стефанія";
 
     /* Забороняє створення екземплярів службового класу. */
     private Main() {
@@ -69,9 +79,10 @@ public final class Main {
         try {
             List<String> lines = FileReport.readLines(input);
             ParseResult parsed = parse(lines);
-            // Звіт ЛР2 без змін + новий блок ЛР3 після нього.
+            // Звіт ЛР2 без змін + блок ЛР3 + блок ЛР4.
             String report = format(summarize(parsed))
-                + formatCategories(CategoryStats.of(parsed.tracks()));
+                + formatCategories(CategoryStats.of(parsed.tracks()))
+                + formatQueries(parsed.tracks());
             System.out.print(report);
             FileReport.writeReport(output, report);
         } catch (IOException exception) {
@@ -194,5 +205,60 @@ public final class Main {
                 "Треків (" + kind.label() + ")", stats.count(kind)));
         }
         return report.toString();
+    }
+
+    /**
+     * Формує блок звіту ЛР4 з результатами п'яти Stream-запитів і пошуку.
+     * Запити виконує {@link TrackQueries}; тут лише форматування.
+     *
+     * @param tracks коректні треки
+     * @return текст блоку
+     */
+    static String formatQueries(List<Track> tracks) {
+        String nl = System.lineSeparator();
+        StringBuilder report = new StringBuilder();
+        report.append("--- Stream-запити (ЛР4) ---").append(nl);
+
+        List<Track> longTracks = TrackQueries.longerThan(tracks, TrackQueries.LONG_TRACK_THRESHOLD_SEC);
+        report.append(String.format(Locale.ROOT, "%-30s %10d%n",
+            "Треків понад " + TrackQueries.LONG_TRACK_THRESHOLD_SEC + " с", longTracks.size()));
+
+        List<String> titles = TrackQueries.titles(tracks);
+        report.append("Назви: ")
+            .append(titles.isEmpty() ? "немає" : String.join(", ", titles)).append(nl);
+
+        report.append("Тривалість за виконавцем, с:").append(nl);
+        Map<String, Integer> byArtist = TrackQueries.durationByArtist(tracks);
+        report.append(byArtist.entrySet().stream()
+            .map(e -> String.format(Locale.ROOT, "  %-28s %10d%n", e.getKey(), e.getValue()))
+            .collect(Collectors.joining()));
+
+        IntSummaryStatistics stats = TrackQueries.durationStatistics(tracks);
+        if (stats.getCount() == 0) {
+            report.append("Статистика тривалості: немає даних").append(nl);
+        } else {
+            report.append(String.format(Locale.ROOT,
+                "Статистика тривалості, с: кількість=%d, мін=%d, макс=%d, сума=%d, середня=%.2f%n",
+                stats.getCount(), stats.getMin(), stats.getMax(), stats.getSum(), stats.getAverage()));
+        }
+
+        List<Track> top = TrackQueries.topByDuration(tracks, TrackQueries.TOP_N);
+        report.append("Топ-").append(TrackQueries.TOP_N).append(" за тривалістю:").append(nl);
+        report.append(IntStream.range(0, top.size())
+            .mapToObj(i -> String.format(Locale.ROOT, "  %d. %s, %d с%n",
+                i + 1, top.get(i).displayName(), top.get(i).getDurationSec()))
+            .collect(Collectors.joining()));
+
+        report.append(searchLine(tracks, SEARCH_PRESENT));
+        report.append(searchLine(tracks, SEARCH_MISSING));
+        return report.toString();
+    }
+
+    /* Форматує результат Optional-пошуку: знайдений трек або «не знайдено». */
+    private static String searchLine(List<Track> tracks, String title) {
+        String found = TrackQueries.findByTitle(tracks, title)
+            .map(Track::toString)
+            .orElse("не знайдено");
+        return String.format(Locale.ROOT, "Пошук «%s»: %s%n", title, found);
     }
 }

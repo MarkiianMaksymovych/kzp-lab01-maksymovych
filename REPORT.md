@@ -142,10 +142,10 @@ for (Track t : tracks) {
 .\mvnw.cmd clean test
 .\mvnw.cmd clean verify
 .\mvnw.cmd package
-java -jar target\lab01-1.0.0.jar
+java -jar target\lab01-1.4.0.jar
 ```
 
-Результат: `BugInstance size is 0`, `BUILD SUCCESS`, створено `target\lab01-1.0.0.jar`.
+Результат: `BugInstance size is 0`, `BUILD SUCCESS`, створено `target\lab01-1.4.0.jar`.
 
 Вивід програми на `data/input.csv`:
 
@@ -197,7 +197,7 @@ java -jar target\lab01-1.0.0.jar
 **Після переробки:**
 
 ```
-java -jar target\lab01-1.0.0.jar --input data\control.csv --output after.txt
+java -jar target\lab01-1.4.0.jar --input data\control.csv --output after.txt
 Compare-Object (Get-Content before.txt -Encoding UTF8) (Get-Content after.txt -Encoding UTF8)
 ```
 
