@@ -1,18 +1,31 @@
 # Музична фонотека (варіант 13)
 
-Консольна Java-програма з курсу «Кросплатформні засоби програмування» (НУ «Львівська політехніка», кафедра ЕОМ, група КІ-303).
-Програма читає записи про музичні треки з UTF-8 файла, пропускає некоректні рядки з поясненням причини, обчислює показники та формує звіт.
+Консольна Java-програма з курсу «Кросплатформні засоби програмування» (НУ «Львівська політехніка», кафедра ЕОМ, група КІ-303). Програма:
+- читає записи про музичні треки з UTF-8 файла;
+- пропускає некоректні рядки й пояснює причину;
+- обчислює показники та формує звіт.
 
-| Лабораторна | Тема | Гілка |
-|---|---|---|
-| ЛР1 | Розгортання Java-проєкту та базова обробка даних | `main` |
-| ЛР2 | Класи, record і інкапсуляція | `main` |
-| ЛР3 | Спадкування, інтерфейси й поліморфізм | `lab03` → `main` |
+| Лабораторна | Тема |
+|---|---|
+| ЛР1 | Розгортання Java-проєкту та базова обробка даних |
+| ЛР2 | Класи, record і інкапсуляція |
+| ЛР3 | Спадкування, інтерфейси й поліморфізм |
+| ЛР4 | Потокова обробка даних (Stream API) |
+
+## Версія
+
+Версія задається **лише** в `pom.xml` (`<version>`). Звідти її отримують:
+- назва JAR-файла: `target/<artifactId>-<version>.jar`;
+- файл `app.properties`: Maven підставляє `${project.version}` під час збирання (resource filtering);
+- команда `--version` і довідка `--help` (клас `AppInfo`);
+- тест `AppInfoTest`, який порівнює версію програми з версією з `pom.xml`.
+
+Щоб випустити нову версію, змініть `<version>` у `pom.xml` і створіть Git-тег `v<версія>`. Більше ніде версію правити не потрібно.
 
 ## Вимоги
 
-- Java 21 (JDK)
-- Maven встановлювати не потрібно: використовується Maven Wrapper (`mvnw` / `mvnw.cmd`)
+- Java 21 (JDK).
+- Maven встановлювати не потрібно: використовується Maven Wrapper (`mvnw` / `mvnw.cmd`).
 
 ## Збірка та запуск
 
@@ -20,14 +33,14 @@ Windows (PowerShell):
 
 ```
 .\mvnw.cmd clean verify
-java -jar target\lab01-1.4.0.jar
+java -jar (Get-ChildItem target\lab01-*.jar).FullName
 ```
 
 macOS / Ubuntu:
 
 ```
 ./mvnw clean verify
-java -jar target/lab01-1.4.0.jar
+java -jar target/lab01-*.jar
 ```
 
 Аргументи командного рядка:
@@ -35,12 +48,11 @@ java -jar target/lab01-1.4.0.jar
 | Аргумент | Призначення | За замовчуванням |
 |---|---|---|
 | `--help` | показати довідку | — |
+| `--version` | показати версію та номер збірки | — |
 | `--input <файл>` | вхідний CSV-файл | `data/input.csv` |
 | `--output <файл>` | файл звіту | `out/report.txt` |
 
 Якщо в консолі Windows замість українських літер видно інші символи, перед запуском виконайте `chcp 65001`.
-
-Окремі команди Maven:
 
 | Команда | Що робить |
 |---|---|
@@ -50,96 +62,73 @@ java -jar target/lab01-1.4.0.jar
 
 ## Формат вхідних даних
 
-Один запис в одному рядку, поля розділені `;`, кодування UTF-8.
+Один запис займає один рядок, поля розділені `;`, кодування UTF-8.
 
 | Формат | Тип треку |
 |---|---|
-| `artist;title;album;durationSec;genre` | студійний (`StudioTrack`), формат ЛР1–ЛР2 |
-| `artist;title;album;durationSec;genre;applauseSec` | концертний (`LiveTrack`), додано в ЛР3 |
+| `artist;title;album;durationSec;genre` | студійний (`StudioTrack`) |
+| `artist;title;album;durationSec;genre;applauseSec` | концертний (`LiveTrack`) |
 
-Правила перевірки:
-
-- рядок не порожній;
-- 5 або 6 полів;
+Правила валідності:
 - текстові поля не порожні;
 - `durationSec` — ціле число, більше за 0;
 - `applauseSec` — ціле число від 0 до `durationSec − 1`.
 
 Некоректний рядок не зупиняє програму: у звіт потрапляє його номер і причина.
 
-Приклад:
-
-```
-Океан Ельзи;Відпусти;Земля;243;рок
-Скрябін;Кохана;Тихий океан;215;рок
-Океан Ельзи;Без бою;Live in Kyiv;300;рок;25
-```
-
 ## Звіт
 
-Показники ЛР1–ЛР2 (формат не змінювався):
+1. **Показники ЛР1–ЛР2** (формат не змінювався): кількість коректних записів, сумарна й середня тривалість, найдовший трек, пропущені рядки.
+2. **Блок ЛР3:** унікальні треки, чиста тривалість музики, кількість за категоріями `TrackKind`.
+3. **Блок ЛР4** — п'ять Stream-запитів і пошук.
 
-- кількість коректних записів;
-- сумарна та середня тривалість;
-- найдовший трек;
-- пропущені рядки з причинами.
-
-Блок ЛР3 «Поліморфна модель»:
-
-- кількість унікальних треків (через `HashSet`);
-- чиста тривалість музики (сума `netDurationSec()`);
-- кількість треків кожної категорії `TrackKind`.
+| Запит | Операції | Результат |
+|---|---|---|
+| треки понад 180 с | `filter` | `List<Track>` |
+| назви | `map`, `distinct`, `sorted` | `List<String>` |
+| тривалість за виконавцем | `groupingBy` + `summingInt` | `Map<String, Integer>` (TreeMap) |
+| статистика тривалості | `summarizingInt` | `IntSummaryStatistics` |
+| топ-5 | `sorted` (тривалість ↓, назва ↑) + `limit` | `List<Track>` |
+| пошук за назвою | `filter` + `findFirst` | `Optional<Track>` |
 
 ## Структура проєкту
 
 ```
-├── pom.xml
+├── pom.xml                 # єдине місце, де задано версію
 ├── mvnw, mvnw.cmd, .mvn/
 ├── README.md
 ├── REPORT.md
 ├── data/
-│   ├── input.csv          # робочі дані
-│   └── control.csv        # контрольний файл ЛР2 для порівняння before/after
+│   └── input.csv
 └── src/
-    ├── main/java/ua/lpnu/kzp/
-    │   ├── Main.java          # аргументи, parse → summarize, формування звіту
-    │   ├── FileReport.java    # читання і запис файлів (UTF-8)
-    │   ├── Track.java         # абстрактний базовий тип, fromCsv, equals/hashCode
-    │   ├── StudioTrack.java   # студійний трек
-    │   ├── LiveTrack.java     # концертний трек (applauseSec)
-    │   ├── TrackKind.java     # enum категорій: STUDIO, LIVE
-    │   ├── TrackSummary.java  # record з показниками ЛР2
-    │   └── CategoryStats.java # підсумки поліморфної моделі
+    ├── main/
+    │   ├── java/ua/lpnu/kzp/
+    │   │   ├── Main.java          # аргументи, parse → summarize, формування звіту
+    │   │   ├── AppInfo.java       # версія, назва, номер збірки з pom.xml
+    │   │   ├── TrackQueries.java  # п'ять Stream-запитів і Optional-пошук (ЛР4)
+    │   │   ├── FileReport.java    # читання і запис файлів (UTF-8)
+    │   │   ├── Track.java         # абстрактний базовий тип
+    │   │   ├── StudioTrack.java
+    │   │   ├── LiveTrack.java
+    │   │   ├── TrackKind.java     # enum STUDIO, LIVE
+    │   │   ├── TrackSummary.java  # record з показниками ЛР2
+    │   │   └── CategoryStats.java # підсумки ЛР3 (переписано на Stream API)
+    │   └── resources/
+    │       └── app.properties     # заповнювачі ${project.version} тощо
     └── test/java/ua/lpnu/kzp/
-        ├── MainTest.java
-        ├── FileReportTest.java
-        ├── TrackTest.java
-        └── TrackHierarchyTest.java
+        ├── MainTest.java, FileReportTest.java, TrackTest.java
+        ├── TrackHierarchyTest.java
+        ├── TrackQueriesTest.java
+        └── AppInfoTest.java
 ```
-
-## Ієрархія класів (ЛР3)
-
-```
-              Track (abstract)
-     спільні поля, перевірки, fromCsv,
-     equals/hashCode, abstract netDurationSec()
-              ▲                 ▲
-              │ extends         │ extends
-       StudioTrack          LiveTrack
-   net = durationSec   net = durationSec − applauseSec
-```
-
-- `TrackKind` — категорія треку; кожен підтип передає свою категорію в `super(...)`.
-- `CategoryStats` обробляє `List<Track>` через поліморфний виклик `netDurationSec()`, без `instanceof` і `switch`.
-- Рівність треків визначає клас, виконавець, назва та альбом. Студійна й концертна версії однієї пісні вважаються різними треками.
 
 ## Інфраструктура
 
-- Maven Wrapper, Java 21, кодування UTF-8
+- Maven Wrapper, Java 21, UTF-8
 - JUnit 5
 - SpotBugs у фазі `verify`
-- maven-shade-plugin для виконуваного JAR
-- робота через GitHub Issues і Pull Request
+- maven-shade-plugin
+- GitHub Issues і Pull Request
 
 ## Автор
 
