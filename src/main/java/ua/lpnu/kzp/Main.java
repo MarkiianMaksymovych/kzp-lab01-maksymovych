@@ -11,6 +11,7 @@ import java.util.IntSummaryStatistics;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -20,8 +21,7 @@ import java.util.stream.IntStream;
  * <p>Формат запису: {@code artist;title;album;durationSec;genre[;applauseSec]}.
  * Порядок роботи: прочитати → розібрати у треки ({@link #parse}) →
  * обчислити показники ЛР2 ({@link #summarize}), поліморфні підсумки ЛР3
- * ({@link CategoryStats}) і Stream-запити ЛР4 ({@link TrackQueries}) → вивести. Версія програми береться з pom.xml
- * через {@link AppInfo}.
+ * ({@link CategoryStats}) і Stream-запити ЛР4 ({@link TrackQueries}) → вивести.
  */
 public final class Main {
 
@@ -102,7 +102,8 @@ public final class Main {
 
     /**
      * Перетворює рядки на об'єкти підтипів {@link Track}.
-     * Помилка одного рядка не зупиняє обробку: її номер і причина зберігаються.
+     * Тут свідомо залишено цикл: потрібен номер рядка й перехоплення винятку
+     * для кожного рядка окремо, а це не є запитом до колекції.
      *
      * @param lines рядки вхідного файла
      * @return коректні треки та повідомлення про помилки
@@ -134,32 +135,23 @@ public final class Main {
 
     /**
      * Обчислює показники ЛР2 за вже розібраними треками.
+     * ЛР4: цикл замінено на {@link TrackQueries#durationStatistics} і
+     * {@link TrackQueries#longest}; значення не змінились.
      *
      * @param parsed результат розбору
      * @return показники та повідомлення про помилки
      */
     static TrackSummary summarize(ParseResult parsed) {
-        long total = 0;
-        Track longest = null;
-        for (Track track : parsed.tracks()) {
-            total += track.getDurationSec();
-            if (longest == null || track.getDurationSec() > longest.getDurationSec()) {
-                longest = track;
-            }
-        }
-
-        StringBuilder errors = new StringBuilder();
-        for (String error : parsed.errors()) {
-            errors.append(error).append(System.lineSeparator());
-        }
-
-        int count = parsed.tracks().size();
-        // Порожній набір обробляємо окремо, щоб не ділити на нуль.
-        double average = count == 0 ? 0.0 : (double) total / count;
-        int longestSec = longest == null ? 0 : longest.getDurationSec();
-        String longestTitle = longest == null ? "" : longest.displayName();
-        return new TrackSummary(count, total, average, longestSec, longestTitle,
-            parsed.errors().size(), errors.toString());
+        IntSummaryStatistics stats = TrackQueries.durationStatistics(parsed.tracks());
+        Optional<Track> longest = TrackQueries.longest(parsed.tracks());
+        String errors = parsed.errors().stream()
+            .map(error -> error + System.lineSeparator())
+            .collect(Collectors.joining());
+        // getAverage() для порожнього набору дає 0.0, як і попередня перевірка count == 0.
+        return new TrackSummary((int) stats.getCount(), stats.getSum(), stats.getAverage(),
+            longest.map(Track::getDurationSec).orElse(0),
+            longest.map(Track::displayName).orElse(""),
+            parsed.errors().size(), errors);
     }
 
     /**
@@ -187,7 +179,7 @@ public final class Main {
     }
 
     /**
-     * Формує новий блок звіту ЛР3; дописується після звіту ЛР2.
+     * Формує блок звіту ЛР3; дописується після звіту ЛР2.
      * Категорії перебираються через {@code TrackKind.values()}, без switch за типом.
      *
      * @param stats поліморфні підсумки
