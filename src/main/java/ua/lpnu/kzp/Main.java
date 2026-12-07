@@ -16,16 +16,14 @@ import java.util.Locale;
  * <p>Формат запису: {@code artist;title;album;durationSec;genre[;applauseSec]}.
  * Порядок роботи: прочитати → розібрати у треки ({@link #parse}) →
  * обчислити показники ЛР2 ({@link #summarize}) і поліморфні підсумки ЛР3
- * ({@link CategoryStats}) → вивести.
+ * ({@link CategoryStats}) → вивести. Версія програми береться з pom.xml
+ * через {@link AppInfo}.
  */
 public final class Main {
 
     static {
         System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8));
     }
-
-    private static final String USAGE =
-        "Використання: java -jar lab01-1.0.0.jar [--help] [--input <файл>] [--output <файл>]";
 
     /* Забороняє створення екземплярів службового класу. */
     private Main() {
@@ -52,7 +50,11 @@ public final class Main {
      */
     public static void main(String[] args) {
         if (args.length > 0 && "--help".equals(args[0])) {
-            System.out.printf("%s%n", USAGE);
+            System.out.printf("%s%n", usage());
+            return;
+        }
+        if (args.length > 0 && "--version".equals(args[0])) {
+            System.out.printf("%s%n", AppInfo.versionLine());
             return;
         }
         Path input = Path.of("data", "input.csv");
@@ -75,6 +77,16 @@ public final class Main {
         } catch (IOException exception) {
             System.err.printf("Помилка роботи з файлом: %s%n", exception.getMessage());
         }
+    }
+
+    /**
+     * Повертає довідку; назва JAR-файла береться з pom.xml через {@link AppInfo}.
+     *
+     * @return текст довідки
+     */
+    static String usage() {
+        return "Використання: java -jar " + AppInfo.jarName()
+            + " [--help] [--version] [--input <файл>] [--output <файл>]";
     }
 
     /**

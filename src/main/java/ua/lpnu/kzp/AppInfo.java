@@ -3,8 +3,10 @@ package ua.lpnu.kzp;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Objects;
 import java.util.Properties;
 
 /**
@@ -49,17 +51,17 @@ public final class AppInfo {
         return name() + " " + version() + " (збірка " + build() + ")";
     }
 
-    /* Читає app.properties із classpath у кодуванні UTF-8. */
+    /* Читає app.properties із classpath у кодуванні UTF-8.
+       Обидва потоки відкриваються в try-with-resources і гарантовано закриваються. */
     private static Properties load() {
-        try (InputStream in = AppInfo.class.getResourceAsStream(RESOURCE)) {
-            if (in == null) {
-                throw new IllegalStateException("Не знайдено ресурс " + RESOURCE);
-            }
-            Properties properties = new Properties();
-            properties.load(new InputStreamReader(in, StandardCharsets.UTF_8));
-            return properties;
+        Properties properties = new Properties();
+        try (InputStream in = Objects.requireNonNull(
+                 AppInfo.class.getResourceAsStream(RESOURCE), "Не знайдено ресурс " + RESOURCE);
+             Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
+            properties.load(reader);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+        return properties;
     }
 }
