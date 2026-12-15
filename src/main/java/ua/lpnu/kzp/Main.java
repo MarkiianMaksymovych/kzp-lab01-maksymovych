@@ -79,10 +79,14 @@ public final class Main {
         try {
             List<String> lines = FileReport.readLines(input);
             ParseResult parsed = parse(lines);
+            // ЛР5: коректні треки зберігаються в параметризованому сховищі.
+            Repository<Track> repository = new Repository<>();
+            parsed.tracks().forEach(repository::add);
+            List<Track> tracks = repository.all();
             // Звіт ЛР2 без змін + блок ЛР3 + блок ЛР4.
             String report = format(summarize(parsed))
-                + formatCategories(CategoryStats.of(parsed.tracks()))
-                + formatQueries(parsed.tracks());
+                + formatCategories(CategoryStats.of(tracks))
+                + formatQueries(tracks);
             System.out.print(report);
             FileReport.writeReport(output, report);
         } catch (IOException exception) {

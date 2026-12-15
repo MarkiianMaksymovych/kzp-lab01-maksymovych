@@ -8,7 +8,7 @@
     <artifactId>lab01</artifactId>
     <!-- ЄДИНЕ місце, де задається версія. Звідси її беруть:
          назва JAR, app.properties (через filtering), команди version і help, тести. -->
-    <version>1.4.0</version>
+    <version>1.5.0</version>
     <packaging>jar</packaging>
 
     <name>Музична фонотека (варіант 13)</name>
