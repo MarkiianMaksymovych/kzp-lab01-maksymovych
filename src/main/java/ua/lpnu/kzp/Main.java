@@ -20,8 +20,9 @@ import java.util.stream.IntStream;
  *
  * <p>Формат запису: {@code artist;title;album;durationSec;genre[;applauseSec]}.
  * Порядок роботи: прочитати → розібрати у треки ({@link #parse}) →
- * обчислити показники ЛР2 ({@link #summarize}), поліморфні підсумки ЛР3
- * ({@link CategoryStats}) і Stream-запити ЛР4 ({@link TrackQueries}) → вивести.
+ * покласти у {@link Repository} → обчислити показники ЛР2 ({@link #summarize}),
+ * поліморфні підсумки ЛР3 ({@link CategoryStats}), Stream-запити ЛР4
+ * ({@link TrackQueries}) → експортувати в CSV і прочитати назад (ЛР5) → вивести.
  */
 public final class Main {
 
@@ -34,6 +35,12 @@ public final class Main {
 
     /** Назва для пошуку, якої немає серед коректних записів. */
     static final String SEARCH_MISSING = "Стефанія";
+
+    /** Ключ round-trip (виконавець + назва), за яким звіт показує відновлення. */
+    static final String KEY_PERFORMER = "Скрябін";
+
+    /** Друга частина ключа round-trip. */
+    static final String KEY_TITLE = "Кохана";
 
     /* Забороняє створення екземплярів службового класу. */
     private Main() {
@@ -69,11 +76,14 @@ public final class Main {
         }
         Path input = Path.of("data", "input.csv");
         Path output = Path.of("out", "report.txt");
+        Path csv = Path.of("out", "tracks.csv");
         for (int i = 0; i < args.length - 1; i++) {
             if ("--input".equals(args[i])) {
                 input = Path.of(args[i + 1]);
             } else if ("--output".equals(args[i])) {
                 output = Path.of(args[i + 1]);
+            } else if ("--csv".equals(args[i])) {
+                csv = Path.of(args[i + 1]);
             }
         }
         try {
@@ -83,14 +93,20 @@ public final class Main {
             Repository<Track> repository = new Repository<>();
             parsed.tracks().forEach(repository::add);
             List<Track> tracks = repository.all();
-            // Звіт ЛР2 без змін + блок ЛР3 + блок ЛР4.
+            // Звіт ЛР2 без змін + блоки ЛР3, ЛР4 і ЛР5.
             String report = format(summarize(parsed))
                 + formatCategories(CategoryStats.of(tracks))
-                + formatQueries(tracks);
+                + formatQueries(tracks)
+                + exportCsv(tracks, csv);
             System.out.print(report);
             FileReport.writeReport(output, report);
         } catch (IOException exception) {
             System.err.printf("Помилка роботи з файлом: %s%n", exception.getMessage());
+        } catch (DataStorageException exception) {
+            System.err.printf("Помилка збереження CSV: %s%n", exception.getMessage());
+            if (exception.getCause() != null) {
+                System.err.printf("Причина: %s%n", exception.getCause());
+            }
         }
     }
 
@@ -101,7 +117,7 @@ public final class Main {
      */
     static String usage() {
         return "Використання: java -jar " + AppInfo.jarName()
-            + " [--help] [--version] [--input <файл>] [--output <файл>]";
+            + " [--help] [--version] [--input <файл>] [--output <файл>] [--csv <файл>]";
     }
 
     /**
@@ -247,6 +263,40 @@ public final class Main {
 
         report.append(searchLine(tracks, SEARCH_PRESENT));
         report.append(searchLine(tracks, SEARCH_MISSING));
+        return report.toString();
+    }
+
+    /**
+     * Експортує треки в CSV, читає файл назад і формує блок звіту ЛР5.
+     *
+     * @param tracks треки зі сховища
+     * @param csv    шлях до CSV-файла
+     * @return текст блоку
+     * @throws DataStorageException якщо експорт або читання не вдалися
+     */
+    static String exportCsv(List<Track> tracks, Path csv) throws DataStorageException {
+        // Тут цикл, а не потік: TrackRecord.from кидає checked-виняток.
+        List<TrackRecord> records = new ArrayList<>();
+        for (Track track : tracks) {
+            records.add(TrackRecord.from(track));
+        }
+        CsvExporter.write(csv, TrackRecord.class, records);
+        Repository<TrackRecord> restored = new Repository<>();
+        TrackRecord.readAll(csv).forEach(restored::add);
+        List<TrackRecord> byKey = restored.find(r -> r.hasKey(KEY_PERFORMER, KEY_TITLE));
+
+        StringBuilder report = new StringBuilder();
+        report.append(String.format(Locale.ROOT, "--- CSV-експорт (ЛР5) ---%n"));
+        report.append(String.format(Locale.ROOT, "Файл CSV: %s%n", csv));
+        report.append(String.format(Locale.ROOT, "Заголовок: %s%n",
+            String.join(",", CsvExporter.header(TrackRecord.class))));
+        report.append(String.format(Locale.ROOT, "%-30s %10d%n", "Експортовано записів", records.size()));
+        report.append(String.format(Locale.ROOT, "%-30s %10d%n", "Відновлено записів", restored.size()));
+        report.append(String.format(Locale.ROOT, "Round-trip: %s%n",
+            records.equals(restored.all()) ? "так" : "ні"));
+        report.append(String.format(Locale.ROOT, "За ключем «%s» + «%s» знайдено %d: %s%n",
+            KEY_PERFORMER, KEY_TITLE, byKey.size(),
+            byKey.isEmpty() ? "-" : byKey.get(0)));
         return report.toString();
     }
 
